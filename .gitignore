@@ -1,0 +1,112 @@
+# ============================================
+# ROS 2 / colcon 构建与安装产物
+# ============================================
+build/
+install/
+log/
+# colcon 生成的忽略标记
+COLCON_IGNORE
+
+# ============================================
+# C / C++ 编译中间文件与可执行文件
+# （正常 colcon 构建产物都在 build/ 下，这里兜底手动编译的情况）
+# ============================================
+*.o
+*.obj
+*.so
+*.so.*
+*.a
+*.dylib
+*.exe
+*.out
+*.gch
+*.pch
+*.d
+*.lo
+*.la
+*.lai
+*.slo
+*.mod
+*.smod
+*.lto.o
+
+# ============================================
+# 工具链生成物
+# ============================================
+# CMake / compile_commands.json 导出
+compile_commands.json
+.cache/
+# clangd / clang-tidy 缓存
+.clangd/
+*.pcm
+# 编译器崩溃或程序段错误产生的 core dump
+core
+core.*
+# 打补丁残留
+*.orig
+*.rej
+
+# ============================================
+# 编辑器 / IDE
+# ============================================
+# VS Code：保留 workspace 级配置，忽略本地个人设置
+.vscode/*
+!.vscode/settings.json
+!.vscode/c_cpp_properties.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.idea/
+*.iml
+.cproject
+.project
+.settings/
+*.kdev4
+*.code-workspace
+
+# ============================================
+# Python（部分 ROS 2 工具脚本会用到）
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# ============================================
+# 系统与临时文件
+# ============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.bak
+*.tmp
+*.log
+*.pid
+*.swp
+
+# ============================================
+# 其他
+# ============================================
+# 本地测试数据、ROS 2 录包文件
+*.db3
+*.mcap
+*.bag
+
+# AI 助手在本仓库生成的本地记忆与缓存（非源码，不需要提交）
+.workbuddy/
+
+# 注意：include/cpp-httplib/ 是随包引入的第三方头文件库，
+# 属于源码依赖，需要提交，不要忽略。
