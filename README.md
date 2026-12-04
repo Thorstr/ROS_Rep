@@ -1,13 +1,14 @@
-# Chapter 2 · ROS 2 C++ 基础与节点
+# Chapter 2–3 · ROS 2 C++ 基础、节点与话题通信
 
-本仓库是 ROS 2 学习过程第二章的代码实践，环境为 **Ubuntu 22.04 + ROS 2 Humble**。
-内容围绕三条线展开：
+本仓库包含 ROS 2 学习过程第二、三章的代码实践，环境为 **Ubuntu 22.04 + ROS 2 Humble**。
+内容围绕四条线展开：
 
 1. **C++ 现代特性**：智能指针（`std::shared_ptr`）、Lambda 表达式、`std::function` / `std::bind`、`std::thread` 多线程；
 2. **ROS 2 节点编写**：从最简单的 `main` 函数节点，到面向对象方式继承 `rclcpp::Node` 的自定义节点；
-3. **第三方库实战**：用 header-only 的 [cpp-httplib](https://github.com/yhirose/cpp-httplib) 写一个并发下载小工具，把回调、线程、HTTP 客户端串起来。
+3. **第三方库实战**：用 header-only 的 [cpp-httplib](https://github.com/yhirose/cpp-httplib) 写一个并发下载小工具，把回调、线程、HTTP 客户端串起来；
+4. **ROS 2 话题通信**：在 `turtlesim` 中练习定时发布速度指令，以及订阅位姿并根据反馈控制海龟。
 
-所有示例都封装在 `demo_cpp_pkg` 功能包中，通过 `colcon` 构建、`ros2 run` 运行。
+`chapter2_ws` 下的 `demo_cpp_pkg` 包含第二章示例，`chapter3_ws` 下的 `demo_cpp_topic` 包含第三章示例。两个工作空间分别用 `colcon` 构建，并通过 `ros2 run` 运行。
 
 ---
 
@@ -20,25 +21,30 @@ chapter2/
 ├── .vscode/
 │   ├── c_cpp_properties.json     # VS Code C/C++ 头文件路径配置（含 /opt/ros/$ROS_DISTRO/include）
 │   └── settings.json             # CMake 源目录配置
-└── chapter2_ws/                  # ROS 2 工作空间
-    ├── build/                    # colcon 构建产物（自动生成，无需提交）
-    ├── install/                  # colcon 安装产物（自动生成，无需提交）
-    ├── log/                      # colcon 构建日志（自动生成，无需提交）
+├── chapter2_ws/                  # C++ 与 ROS 2 节点基础
+│   └── src/
+│       └── demo_cpp_pkg/
+│           ├── CMakeLists.txt
+│           ├── package.xml
+│           ├── LICENSE
+│           ├── include/
+│           │   └── cpp-httplib/        # 随包引入的第三方 HTTP 库
+│           └── src/
+│               ├── cpp_node.cpp            # 最小可运行节点
+│               ├── person_node.cpp         # 继承 rclcpp::Node 的自定义节点
+│               ├── learn_shared_ptr.cpp    # 智能指针示例
+│               ├── learn_lambda.cpp        # Lambda 表达式示例
+│               ├── learn_function.cpp      # std::function / std::bind 示例
+│               └── learn_thread.cpp        # 多线程 + HTTP 并发下载示例
+└── chapter3_ws/                  # ROS 2 话题通信
     └── src/
-        └── demo_cpp_pkg/         # 功能包
+        └── demo_cpp_topic/
             ├── CMakeLists.txt
             ├── package.xml
             ├── LICENSE
-            ├── include/
-            │   ├── cpp-httplib/        # 随包引入的第三方 HTTP 库（header-only, v0.12.2）
-            │   └── demo_cpp_pkg/       # 本包自定义头文件目录（当前为空）
             └── src/
-                ├── cpp_node.cpp            # 最小可运行节点
-                ├── person_node.cpp         # 继承 rclcpp::Node 的自定义节点
-                ├── learn_shared_ptr.cpp    # 智能指针示例
-                ├── learn_lambda.cpp        # Lambda 表达式示例
-                ├── learn_function.cpp      # std::function / std::bind 示例
-                └── learn_thread.cpp        # 多线程 + HTTP 并发下载示例
+                ├── turtle_circle.cpp      # 定时发布速度指令
+                └── turtle_control.cpp     # 订阅位姿并反馈控制
 ```
 
 ---
@@ -54,12 +60,12 @@ chapter2/
 | 第三方库 | cpp-httplib 0.12.2（已放在 `include/cpp-httplib/`，无需额外安装） |
 | 编辑器 | VS Code + C/C++、CMake Tools 插件（可选） |
 
-依赖的 ROS 2 包只有 `rclcpp`，安装 ROS 2 Humble 桌面版后即已具备。
+`demo_cpp_pkg` 的 ROS 2 依赖为 `rclcpp`；`demo_cpp_topic` 还需要 `geometry_msgs` 和 `turtlesim`。如果环境中没有 `turtlesim`，可在 Ubuntu 中执行 `sudo apt install ros-humble-turtlesim`。运行仿真时需要可用的图形环境（例如 WSLg）。
 `std::thread` 在 Ubuntu 22.04（glibc ≥ 2.34）上无需额外链接 `-pthread`，`pthread` 已合并进 libc。
 
 ---
 
-## 三、构建
+## 三、构建第二章示例（`demo_cpp_pkg`）
 
 ```bash
 # 1. 加载 ROS 2 环境
@@ -291,7 +297,52 @@ public:
 
 ---
 
-## 八、许可证
+## 八、第三章：海龟话题通信（`demo_cpp_topic`）
 
-本包遵循 `Apache-2.0` 许可证，详见 `chapter2_ws/src/demo_cpp_pkg/LICENSE`。
+| 程序 | 订阅 | 发布 | 行为 |
+| --- | --- | --- | --- |
+| `turtle_circle` | 无 | `/turtle1/cmd_vel`（`geometry_msgs/msg/Twist`） | 每秒发布一次速度指令：`linear.x = 1.0`、`angular.z = 0.5`，让海龟画圆。 |
+| `turtle_control` | `/turtle1/pose`（`turtlesim/msg/Pose`） | `/turtle1/cmd_vel`（`geometry_msgs/msg/Twist`） | 根据当前位置和朝向控制海龟驶向 `(1.0, 1.0)`：角度误差大于 `0.2 rad` 时原地转向，否则按距离比例前进，线速度上限为 `3.0`；距离不超过 `0.1` 时发送零速度。 |
+
+### 构建与运行
+
+在仓库根目录打开终端，启动仿真：
+
+```bash
+source /opt/ros/humble/setup.bash
+ros2 run turtlesim turtlesim_node
+```
+
+再从仓库根目录打开第二个终端，构建并运行其中一个控制程序：
+
+```bash
+source /opt/ros/humble/setup.bash
+cd chapter3_ws
+colcon build --symlink-install --packages-select demo_cpp_topic
+source install/setup.bash
+ros2 run demo_cpp_topic turtle_circle
+```
+
+想改试目标点控制时，先用 `Ctrl+C` 停止 `turtle_circle`，再在第二个终端执行：
+
+```bash
+ros2 run demo_cpp_topic turtle_control
+```
+
+两个程序都向 `/turtle1/cmd_vel` 发布指令，不要同时运行。如果想让海龟从初始位置重新开始，可以重启 `turtlesim_node`。
+
+### 观察话题
+
+在另一个已加载 ROS 2 环境的终端运行以下任一命令；按 `Ctrl+C` 停止观察：
+
+```bash
+ros2 topic echo /turtle1/pose
+ros2 topic echo /turtle1/cmd_vel
+```
+
+---
+
+## 九、许可证
+
+`demo_cpp_pkg` 和 `demo_cpp_topic` 均遵循 `Apache-2.0` 许可证，详见各包目录下的 `LICENSE`。
 第三方库 `include/cpp-httplib/` 遵循其自带的 MIT 许可证，详见该目录下的 `LICENSE`。
